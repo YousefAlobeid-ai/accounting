@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>اختبار المحاسبة المتوسطة (1)</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f4f6f9;
+      color: #1f2937;
+      margin: 0;
+      padding: 20px;
+    }
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.08);
+    }
+    h1 { margin-top: 0; font-size: 1.5rem; }
+    .sections {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 16px 0 24px;
+    }
+    .sec-btn {
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .sec-btn.active {
+      background: #2563eb;
+      color: #fff;
+      border-color: #2563eb;
+    }
+    .q-card {
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .opt {
+      display: block;
+      width: 100%;
+      text-align: right;
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      background: #fff;
+      cursor: pointer;
+    }
+    .opt.correct { background: #dcfce7; border-color: #16a34a; }
+    .opt.wrong { background: #fee2e2; border-color: #dc2626; }
+    .feedback { margin-top: 8px; font-size: 0.92rem; font-weight: 600; }
+    .actions { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+    .btn {
+      background: #111827;
+      color: #fff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .result-box {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 10px;
+      background: #eff6ff;
+      border: 1px solid #93c5fd;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>اختبار المحاسبة المتوسطة (1)</h1>
+    <p id="meta">إجمالي الأسئلة: 0</p>
+    <div class="sections" id="sections"></div>
+    <div id="quiz"></div>
+    <div class="actions">
+      <button class="btn" onclick="showResult()">عرض نتيجة القسم</button>
+      <button class="btn" onclick="resetSection()">إعادة اختبار هذا القسم</button>
+    </div>
+    <div id="result"></div>
+  </div>
+
+  <script>
+    // ضع أسئلتك هنا بالصيغة: { q: "السؤال", opts: ["خيار 1", "خيار 2", "خيار 3", "خيار 4"], ans: 0 }
+    const QUESTIONS = [
+      {
+        q: "سؤال تجريبي 1: أي مما يلي يُعد من القوائم المالية الأساسية؟",
+        opts: ["قائمة المركز المالي", "دفتر الأستاذ العام", "ميزان المراجعة", "دفتر اليومية"],
+        ans: 0
+      }
+    ];
+
+    const SECTION_SIZE = 40;
+    let currentSection = 0;
+    let answers = {};
+
+    function totalSections() {
+      return Math.max(1, Math.ceil(QUESTIONS.length / SECTION_SIZE));
+    }
+
+    function renderSections() {
+      const box = document.getElementById("sections");
+      box.innerHTML = "";
+      const count = totalSections();
+      for (let i = 0; i < count; i++) {
+        const start = i * SECTION_SIZE + 1;
+        const end = Math.min((i + 1) * SECTION_SIZE, QUESTIONS.length);
+        const btn = document.createElement("button");
+        btn.className = "sec-btn" + (i === currentSection ? " active" : "");
+        btn.textContent = QUESTIONS.length ? `القسم ${i + 1} (${start}-${end})` : `القسم ${i + 1}`;
+        btn.onclick = () => {
+          currentSection = i;
+          document.getElementById("result").innerHTML = "";
+          render();
+        };
+        box.appendChild(btn);
+      }
+    }
+
+    function render() {
+      document.getElementById("meta").textContent = `إجمالي الأسئلة المحمّلة: ${QUESTIONS.length}`;
+      renderSections();
+      const quiz = document.getElementById("quiz");
+      quiz.innerHTML = "";
+
+      const start = currentSection * SECTION_SIZE;
+      const slice = QUESTIONS.slice(start, start + SECTION_SIZE);
+
+      slice.forEach((item, idx) => {
+        const globalIdx = start + idx;
+        const card = document.createElement("div");
+        card.className = "q-card";
+        card.innerHTML = `<div><strong>${globalIdx + 1}. ${item.q}</strong></div>`;
+
+        const chosen = answers[globalIdx];
+        item.opts.forEach((optText, oIdx) => {
+          const btn = document.createElement("button");
+          btn.className = "opt";
+          btn.textContent = optText;
+          if (chosen !== undefined) {
+            if (oIdx === item.ans) btn.classList.add("correct");
+            else if (oIdx === chosen) btn.classList.add("wrong");
+          }
+          btn.onclick = () => {
+            answers[globalIdx] = oIdx;
+            render();
+          };
+          card.appendChild(btn);
+        });
+
+        if (chosen !== undefined) {
+          const fb = document.createElement("div");
+          fb.className = "feedback";
+          fb.textContent = chosen === item.ans
+            ? "إجابة صحيحة ✓"
+            : `إجابة خاطئة ✗ — الصحيح: ${item.opts[item.ans]}`;
+          card.appendChild(fb);
+        }
+
+        quiz.appendChild(card);
+      });
+    }
+
+    function showResult() {
+      const start = currentSection * SECTION_SIZE;
+      const slice = QUESTIONS.slice(start, start + SECTION_SIZE);
+      let score = 0;
+      slice.forEach((item, idx) => {
+        if (answers[start + idx] === item.ans) score++;
+      });
+      document.getElementById("result").innerHTML =
+        `<div class="result-box">نتيجة القسم ${currentSection + 1}: ${score} من ${slice.length}</div>`;
+    }
+
+    function resetSection() {
+      const start = currentSection * SECTION_SIZE;
+      const end = Math.min(start + SECTION_SIZE, QUESTIONS.length);
+      for (let i = start; i < end; i++) delete answers[i];
+      document.getElementById("result").innerHTML = "";
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>
